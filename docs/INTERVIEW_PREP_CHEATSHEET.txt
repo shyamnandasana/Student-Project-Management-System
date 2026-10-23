@@ -1,0 +1,291 @@
+================================================================================
+          STUDENT PROJECT MANAGEMENT SYSTEM (SPMS) - INTERVIEW CHEATSHEET
+                   (Target: 30-Minute Resume-Based Technical Interview)
+================================================================================
+
+TIMETABLE FOR YOUR NEXT 90 MINUTES:
+--------------------------------------------------------------------------------
+[00 - 20 min] Pillar 0: 90-Second Elevator Pitch (Recite out loud 3-4 times)
+[20 - 50 min] Pillar 1-4: Architecture & Design Decisions
+[50 - 75 min] Challenge: STAR Method Story ("Hardest Bug & Fix")
+[75 - 90 min] Flashcard Mock Q&A (Quick mental check)
+
+
+================================================================================
+PART 1: THE 90-SECOND ELEVATOR PITCH (MEMORIZE & SAY OUT LOUD)
+================================================================================
+
+"The Student Project Management System (SPMS) is a full-stack platform built 
+to streamline academic project workflows across Students, Faculty, and Admins.
+
+• THE PROBLEM: 
+  Previously, project tracking was chaotic—handled through fragmented emails, 
+  manual spreadsheets, lost submission drafts, and untracked meeting minutes. 
+  Guides struggled to track milestones, and students missed critical deadlines.
+
+• THE SOLUTION: 
+  I built SPMS using Next.js (App Router), TypeScript, Prisma ORM, and PostgreSQL. 
+  It provides three dedicated workspaces:
+  1. Student: Group formation, proposals, milestone submissions, and meeting logs.
+  2. Faculty: Project reviews, grading rubrics, meeting approvals, and task assignment.
+  3. Admin: User management, department-wide analytics, and timeline governance.
+
+• MY CORE CONTRIBUTIONS:
+  1. Role-Based Access Control (RBAC) enforced at the edge via Next.js Middleware.
+  2. Relational Database Modeling using Prisma schema for projects, milestones, 
+     and team memberships.
+  3. Non-blocking Activity Audit Trail to record every proposal approval, 
+     submission, and grade change."
+
+
+================================================================================
+PART 2: THE 4 ARCHITECTURE PILLARS (DEEP TECHNICAL DRILL-DOWN)
+================================================================================
+
+--------------------------------------------------------------------------------
+PILLAR 1: AUTHENTICATION & ROLE-BASED ACCESS CONTROL (RBAC)
+--------------------------------------------------------------------------------
+• Implementation:
+  - Password hashing with 'bcryptjs' (salt rounds = 10).
+  - Stateless authentication using JSON Web Tokens (JWT) stored in HTTP-only cookies.
+  - Library Choice: We used 'jose' instead of 'jsonwebtoken'.
+    * INTERVIEW KEY POINT: 'jose' is built on Web Standard APIs (WebCrypto), 
+      allowing it to run directly on the Next.js Edge Middleware runtime without 
+      relying on Node.js native crypto modules.
+  - Route Protection in 'middleware.ts':
+    Intercepts all requests under '/dashboard/:path*'.
+    Extracts the token, decodes payload role ('STUDENT', 'FACULTY', 'ADMIN').
+    If a student attempts to access '/dashboard/faculty' or '/dashboard/admin', 
+    the middleware halts execution and redirects immediately to '/login'.
+  - Defense-in-Depth:
+    Even if middleware is bypassed, server actions and API route handlers 
+    re-verify the authenticated session user ID and role before executing queries.
+
+--------------------------------------------------------------------------------
+PILLAR 2: DATABASE SCHEMA & RELATIONSHIPS (PRISMA + POSTGRESQL)
+--------------------------------------------------------------------------------
+• Core Entities & Foreign Keys:
+  - User: (id, email, password, name, role [STUDENT | FACULTY | ADMIN])
+  - Project: (id, title, description, status, facultyId -> User.id)
+  - ProjectMember / Group: Links multiple Student User IDs to one Project.
+  - Milestone / Task: (id, projectId, title, deadline, status [PENDING, SUBMITTED, APPROVED])
+  - Submission: (id, milestoneId, fileUrl, submittedAt, marks, feedback)
+  - ActivityLog: (id, projectId, userId, action, details, timestamp)
+• Why Prisma ORM:
+  - 100% End-to-end Type Safety: Auto-generated TypeScript types prevent runtime 
+    field mismatches.
+  - Declarative Migrations: Clean migration history via 'prisma migrate'.
+  - Relation Loading: Clean 'include' and 'select' clauses preventing N+1 query overhead.
+
+--------------------------------------------------------------------------------
+PILLAR 3: STATE MANAGEMENT & DATA FETCHING (NEXT.JS APP ROUTER)
+--------------------------------------------------------------------------------
+• Server Components vs. Client Components:
+  - Dashboard Overviews, Project details, and Lists are Server Components:
+    They fetch data directly from PostgreSQL using Prisma on the server. Zero client 
+    bundle bloat and instant First Contentful Paint (FCP).
+  - Interactive forms (file upload drag-and-drop, grading sliders, task modal toggles) 
+    use "use client" for snappy UI reactivity.
+• Mutations:
+  - Server actions / REST API endpoints validate request payloads with proper HTTP 
+    status codes (200 OK, 400 Bad Request, 401 Unauthorized, 403 Forbidden).
+
+--------------------------------------------------------------------------------
+PILLAR 4: AUDIT TRAIL, ACTIVITY LOGGING & NOTIFICATIONS
+--------------------------------------------------------------------------------
+• Activity Logger ('lib/activity.ts'):
+  - Whenever a proposal is submitted, milestone graded, or meeting booked, 
+    'logActivity(projectId, userId, action, details)' records the event.
+  - Resilient Design: The logger wraps Prisma calls in a try/catch without throwing; 
+    this guarantees that an audit logging failure never crashes a primary student 
+    or faculty transaction.
+  - Serves as the single source of truth for the project timeline displayed on the 
+    student & faculty dashboard overview.
+
+
+================================================================================
+PART 3: THE "HARDEST TECHNICAL CHALLENGE" (STAR METHOD)
+================================================================================
+(Use this exact story when asked: "Tell me about a difficult bug or challenge you solved.")
+
+• SITUATION:
+  During the initial rollout of our authentication and route protection system, 
+  our Next.js Edge Middleware was failing with runtime errors whenever we 
+  attempted to verify user JWT tokens, or it caused unexpected 500 errors on 
+  protected routes.
+
+• TASK:
+  I needed to enforce strict, low-latency Role-Based Access Control on every 
+  dashboard route ('/dashboard/admin', '/dashboard/faculty', '/dashboard/student') 
+  before page components started rendering, without slowing down request latency.
+
+• ACTION:
+  1. Root-cause analysis: I discovered that traditional libraries like 'jsonwebtoken' 
+     depend on Node.js native 'crypto' and 'stream' modules, which are incompatible 
+     with the V8 Edge Runtime used by Next.js Middleware.
+  2. Solution: I refactored our authentication utility ('lib/auth.ts') to use 'jose', 
+     a lightweight, Web-Crypto-compliant library.
+  3. Optimized Architecture: I separated route-level permission checks (fast token 
+     verification in middleware) from heavy database queries (executed inside Node.js 
+     Server Components/APIs), preventing database connection exhaustion on edge routes.
+
+• RESULT:
+  Zero edge runtime crashes, secure instantaneous redirection for unauthorized 
+  attempts, and clean separation of concerns between edge routing and server data fetching.
+
+
+================================================================================
+PART 4: TOP 5 RAPID-FIRE QUESTIONS (LAST 15 MINUTES TEST)
+================================================================================
+
+1. Q: How do you prevent a student from modifying another student's task?
+   A: "We never rely on client parameters alone. The API checks the session cookie, 
+      verifies that the session user is an assigned member of that specific project, 
+      and rejects the request with a 403 Forbidden if not authorized."
+
+2. Q: What happens if two faculty members grade a milestone at the same time?
+   A: "We use atomic database updates and Prisma transactions to ensure consistent 
+      read-modify-write cycles so grades and feedback don't overwrite each other."
+
+3. Q: How are uploaded files stored?
+   A: "We store the binary file in external object storage (or local media directory) 
+      and store only the file path, MIME type, and metadata in PostgreSQL. Storing 
+      blobs directly in the database bloats table size and slows down indexing."
+
+4. Q: How would you scale this to 20,000 students during final submission week?
+   A: "Three steps: 
+      1) Add PgBouncer or Prisma Accelerate for database connection pooling.
+      2) Cache read-heavy dashboard announcements and rubrics using Next.js ISR or Redis.
+      3) Move email notifications and PDF generation to background worker queues."
+
+5. Q: What would you do differently if starting over?
+   A: "I would write automated integration tests using Playwright for critical student 
+      submission journeys and implement WebSockets for live peer notification."
+
+================================================================================
+PART 5: ARCHITECTURAL TRADE-OFFS ("WHY THIS AND WHY NOT THAT?")
+================================================================================
+
+1. WHY Next.js (App Router) INSTEAD OF React (Vite) + Separate Express Backend?
+   • WHY Next.js:
+     - Unified full-stack TypeScript codebase; types are shared seamlessly.
+     - Server Components fetch data on the server with direct database access, 
+       reducing client bundle size to near zero for read-heavy dashboards.
+     - Eliminates CORS issues and keeps database credentials completely off the client.
+   • WHY NOT React + Express:
+     - Doubles deployment complexity (managing two domains, two servers, CORS configs).
+     - Duplicate TypeScript interface definitions needed across both repositories.
+
+2. WHY PostgreSQL (Relational) INSTEAD OF MongoDB (NoSQL)?
+   • WHY PostgreSQL:
+     - Academic projects are strictly relational (Students belong to Groups, Groups 
+       have Projects, Projects have Milestones, Milestones have Submissions & Grades).
+     - Foreign Key constraints prevent orphaned records (e.g., if a student leaves).
+     - Strong ACID transaction guarantees ensure grading and status changes update atomically.
+   • WHY NOT MongoDB:
+     - Relational queries require heavy `$lookup` aggregation joins which are slow 
+       and lack strict referential schema enforcement at the database engine level.
+
+3. WHY Prisma ORM INSTEAD OF Raw SQL or TypeORM?
+   • WHY Prisma:
+     - End-to-end type safety auto-generated from schema.prisma prevents runtime errors.
+     - Intuitive migration tracking with 'prisma migrate'.
+     - Relationship loading ('include', 'select') prevents complex manual JOIN queries.
+   • WHY NOT Raw SQL:
+     - Higher risk of syntax typos, manual SQL injection vulnerability handling, and 
+       zero compile-time autocomplete in TypeScript.
+
+4. WHY 'jose' Library INSTEAD OF Standard 'jsonwebtoken'?
+   • WHY 'jose':
+     - Built on universal WebCrypto APIs, making it fully compatible with the 
+       Next.js V8 Edge Middleware runtime ('middleware.ts').
+   • WHY NOT 'jsonwebtoken':
+     - Depends on Node.js native 'crypto' and 'stream' modules, which crash with 
+       runtime errors inside Edge Middleware.
+
+5. WHY JWT in HTTP-Only Cookies INSTEAD OF localStorage?
+   • WHY HTTP-Only Cookies:
+     - Immune to Cross-Site Scripting (XSS) attacks because JavaScript cannot read them.
+     - Automatically included in server-side requests and Next.js Edge Middleware.
+   • WHY NOT localStorage:
+     - Highly vulnerable to XSS theft via malicious scripts and cannot be read 
+       by Next.js Middleware before pages render.
+
+6. WHY Edge Middleware RBAC INSTEAD OF Hiding Buttons in React UI?
+   • WHY Middleware RBAC:
+     - True server-side security. Requests to unauthorized routes (e.g., /dashboard/admin) 
+       are halted and redirected before HTML or data is ever generated.
+   • WHY NOT UI Hiding:
+     - Hiding buttons is only visual. Any user can still hit API endpoints directly 
+       via Postman/cURL unless the server enforces RBAC.
+
+7. WHY Store File Metadata in Database INSTEAD OF Storing File BLOBs in DB?
+   • WHY Metadata + Storage:
+     - We store only the file URL, MIME type, and size in PostgreSQL.
+     - Keeps database queries fast, table indexes lean, and database backups lightweight.
+   • WHY NOT BLOBs in DB:
+     - Storing 10MB PDFs inside PostgreSQL tables saturates database RAM and degrades 
+       overall query performance.
+
+8. WHY Server Components & Actions INSTEAD OF Client useEffect + axios?
+   • WHY Server Components:
+     - Eliminates "loading spinners waterfall" on initial page load.
+     - Data fetching happens directly on the server next to the database.
+   • WHY NOT Client useEffect:
+     - Bloats the client JavaScript bundle and results in slower Time-to-Interactive (TTI).
+
+
+================================================================================
+PART 6: THE 5-STAGE PROJECT WORKFLOW (EASY TO EXPLAIN IN 60 SECONDS)
+================================================================================
+
+MICRO SUMMARY TO RECITE:
+"The system mirrors a university semester through 5 clear stages:
+1. Team Formation  --->  2. Proposal & Guide Assignment  --->  
+3. Milestones & Task Board  --->  4. Meeting Minutes  --->  5. Grading & Review."
+
+--------------------------------------------------------------------------------
+THE 5 STAGES STEP-BY-STEP:
+--------------------------------------------------------------------------------
+STAGE 1: TEAM FORMATION & ONBOARDING
+• A student creates a group and invites 2-3 classmates.
+• Under the hood: Creates a project record linking multiple student IDs, preventing 
+  students from joining duplicate conflicting teams.
+
+STAGE 2: PROPOSAL SUBMISSION & GUIDE ALLOCATION
+• Student team submits project proposal (Title, Abstract, Tech Stack).
+• Faculty/Admin reviews proposal:
+  - If approved: Project status changes to 'APPROVED' and a guide is assigned.
+  - If rejected: Faculty leaves feedback remarks for resubmission.
+
+STAGE 3: MILESTONES & TASK MANAGEMENT
+• Faculty defines semester milestones (SRS, UI Design, Backend, Final Demo).
+• Students break milestones into Kanban tasks (Pending -> In Progress -> Completed).
+• Value: Faculty can see individual student contribution transparently.
+
+STAGE 4: REVIEW MEETINGS & MINUTES
+• Regular sync-ups between Students and Faculty.
+• Students record "Meeting Minutes" (Agenda, Discussion, Action Items).
+• Faculty guide signs off/approves the log as academic proof of regular progress.
+
+STAGE 5: SUBMISSION, EVALUATION & GRADING
+• Students upload final deliverables (PDF report, PPT, GitHub repository URL).
+• Faculty evaluates using defined rubrics (Code Quality, Architecture, Presentation), 
+  submits marks, and provides final remarks.
+• Admin monitors department-level completion analytics and exports semester reports.
+
+--------------------------------------------------------------------------------
+TECHNICAL DATA FLOW (WHEN A STUDENT SUBMITS WORK):
+--------------------------------------------------------------------------------
+1. Client: Validates file type (.pdf/.zip) and size (<10MB).
+2. Server / API: Verifies session cookie JWT, ensures student belongs to the project.
+3. Database: Prisma creates Submission record and updates Milestone status to 'SUBMITTED'.
+4. Audit Log: Calls 'logActivity(projectId, studentId, "SUBMISSION_UPLOADED")'.
+5. Revalidation: Next.js revalidates cache path; Faculty dashboard shows "Pending Review".
+
+
+================================================================================
+FINAL INTERVIEW TIP:
+Stay confident, speak clearly, and structure your responses:
+Requirement / Problem  --->  What was Built  --->  Why that Technical Choice.
+================================================================================

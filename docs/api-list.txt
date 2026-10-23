@@ -1,0 +1,349 @@
+================================================================================
+STUDENT PROJECT MANAGEMENT SYSTEM (SPMS) - API ENDPOINTS DOCUMENTATION
+================================================================================
+
+Total Endpoints: 31 Route Handlers (53 HTTP Methods)
+Base URL: /api
+
+================================================================================
+1. AUTHENTICATION & SESSION
+================================================================================
+
+[POST] /api/login
+- Purpose: Authenticate user (Admin, Faculty, Student) and create session cookie
+- Body (JSON): { "email": string, "password": string }
+- Source File: app/api/login/route.ts
+
+[GET] /api/logout
+- Purpose: Terminate current user session and clear authentication cookie
+- Source File: app/api/logout/route.ts
+
+================================================================================
+2. DASHBOARD & ADMIN MANAGEMENT
+================================================================================
+
+[GET] /api/admin/stats
+- Purpose: Fetch global dashboard statistics (total projects, students, faculty, completion rates, etc.)
+- Source File: app/api/admin/stats/route.ts
+
+[GET] /api/admin/search
+- Purpose: Global search across students, faculty, projects, and groups
+- Query Params: ?q=string&type=all|students|faculty|projects
+- Source File: app/api/admin/search/route.ts
+
+================================================================================
+3. ACADEMIC YEARS
+================================================================================
+
+[GET] /api/academic-years
+- Purpose: Fetch list of all academic years
+- Source File: app/api/academic-years/route.ts
+
+[POST] /api/academic-years
+- Purpose: Create a new academic year
+- Body (JSON): { "year": string, "startDate": string, "endDate": string, "isCurrent"?: boolean }
+- Source File: app/api/academic-years/route.ts
+
+[PUT] /api/academic-years/[id]
+- Purpose: Update an existing academic year by ID
+- Route Param: id (Academic Year ID)
+- Body (JSON): { "year"?: string, "startDate"?: string, "endDate"?: string, "isCurrent"?: boolean }
+- Source File: app/api/academic-years/[id]/route.ts
+
+[DELETE] /api/academic-years/[id]
+- Purpose: Delete an academic year by ID
+- Route Param: id (Academic Year ID)
+- Source File: app/api/academic-years/[id]/route.ts
+
+================================================================================
+4. DEPARTMENTS
+================================================================================
+
+[GET] /api/departments
+- Purpose: Retrieve all academic departments
+- Source File: app/api/departments/route.ts
+
+[POST] /api/departments
+- Purpose: Create a new department
+- Body (JSON): { "name": string, "code": string, "description"?: string }
+- Source File: app/api/departments/route.ts
+
+[PUT] /api/departments/[id]
+- Purpose: Update department details by ID
+- Route Param: id (Department ID)
+- Body (JSON): { "name"?: string, "code"?: string, "description"?: string }
+- Source File: app/api/departments/[id]/route.ts
+
+[DELETE] /api/departments/[id]
+- Purpose: Delete a department by ID
+- Route Param: id (Department ID)
+- Source File: app/api/departments/[id]/route.ts
+
+================================================================================
+5. PROJECT TYPES
+================================================================================
+
+[GET] /api/project-types
+- Purpose: List all project types / categories (e.g. Major, Minor, IDP, UDP)
+- Source File: app/api/project-types/route.ts
+
+[POST] /api/project-types
+- Purpose: Create a new project type
+- Body (JSON): { "name": string, "code": string, "minMembers"?: number, "maxMembers"?: number }
+- Source File: app/api/project-types/route.ts
+
+[PUT] /api/project-types
+- Purpose: Update an existing project type
+- Body (JSON): { "id": string, "name"?: string, "code"?: string, "minMembers"?: number, "maxMembers"?: number }
+- Source File: app/api/project-types/route.ts
+
+[DELETE] /api/project-types
+- Purpose: Delete a project type
+- Query/Body: { "id": string }
+- Source File: app/api/project-types/route.ts
+
+================================================================================
+6. STUDENTS
+================================================================================
+
+[GET] /api/students
+- Purpose: Fetch paginated/filtered list of student records
+- Query Params: ?page=1&limit=10&departmentId=...&search=...
+- Source File: app/api/students/route.ts
+
+[POST] /api/students
+- Purpose: Register/create a new student or bulk import students
+- Body (JSON): { "enrollmentNo": string, "fullName": string, "email": string, "departmentId": string, "semester": number, "password"?: string }
+- Source File: app/api/students/route.ts
+
+[GET] /api/students/[id]
+- Purpose: Retrieve details of a specific student by ID
+- Route Param: id (Student ID / User ID)
+- Source File: app/api/students/[id]/route.ts
+
+[PUT] /api/students/[id]
+- Purpose: Update student information by ID
+- Route Param: id (Student ID / User ID)
+- Body (JSON): { "fullName"?: string, "email"?: string, "departmentId"?: string, "semester"?: number, ... }
+- Source File: app/api/students/[id]/route.ts
+
+[DELETE] /api/students/[id]
+- Purpose: Delete a student record by ID
+- Route Param: id (Student ID / User ID)
+- Source File: app/api/students/[id]/route.ts
+
+================================================================================
+7. FACULTY / STAFF
+================================================================================
+
+[GET] /api/staff
+- Purpose: Fetch list of faculty/staff members
+- Query Params: ?departmentId=...&search=...
+- Source File: app/api/staff/route.ts
+
+[POST] /api/staff
+- Purpose: Create a new faculty/staff member
+- Body (JSON): { "fullName": string, "email": string, "departmentId": string, "designation"?: string, "role": "FACULTY" | "ADMIN" }
+- Source File: app/api/staff/route.ts
+
+[GET] /api/staff/[id]
+- Purpose: Fetch details for a specific faculty member by ID
+- Route Param: id (Staff ID)
+- Source File: app/api/staff/[id]/route.ts
+
+[PUT] /api/staff/[id]
+- Purpose: Update faculty member information by ID
+- Route Param: id (Staff ID)
+- Body (JSON): { "fullName"?: string, "email"?: string, "designation"?: string, "departmentId"?: string }
+- Source File: app/api/staff/[id]/route.ts
+
+[DELETE] /api/staff/[id]
+- Purpose: Delete a faculty/staff record by ID
+- Route Param: id (Staff ID)
+- Source File: app/api/staff/[id]/route.ts
+
+================================================================================
+8. PROJECT GROUPS
+================================================================================
+
+[GET] /api/project-groups
+- Purpose: Fetch list of student project groups
+- Query Params: ?departmentId=...&academicYearId=...
+- Source File: app/api/project-groups/route.ts
+
+[POST] /api/project-groups
+- Purpose: Form/create a new student project group
+- Body (JSON): { "name": string, "leaderId": string, "memberIds": string[], "projectTypeId": string }
+- Source File: app/api/project-groups/route.ts
+
+[PUT] /api/project-groups/[id]
+- Purpose: Update group details or member roster by ID
+- Route Param: id (Group ID)
+- Body (JSON): { "name"?: string, "memberIds"?: string[], "leaderId"?: string }
+- Source File: app/api/project-groups/[id]/route.ts
+
+[DELETE] /api/project-groups/[id]
+- Purpose: Disband/delete a project group by ID
+- Route Param: id (Group ID)
+- Source File: app/api/project-groups/[id]/route.ts
+
+================================================================================
+9. PROJECTS
+================================================================================
+
+[GET] /api/projects
+- Purpose: Fetch projects with filtering (by status, department, guide, group, etc.)
+- Query Params: ?status=...&guideId=...&departmentId=...&search=...
+- Source File: app/api/projects/route.ts
+
+[POST] /api/projects
+- Purpose: Submit a new project proposal or create project entry
+- Body (JSON): { "title": string, "description": string, "groupId": string, "projectTypeId": string, "guideId"?: string }
+- Source File: app/api/projects/route.ts
+
+[GET] /api/projects/[projectId]
+- Purpose: Fetch comprehensive project details (milestones, team, guide, submissions)
+- Route Param: projectId (Project ID)
+- Source File: app/api/projects/[projectId]/route.ts
+
+[PATCH] /api/projects/[projectId]
+- Purpose: Update project details, timeline, or status
+- Route Param: projectId (Project ID)
+- Body (JSON): { "title"?: string, "description"?: string, "status"?: string, "guideId"?: string }
+- Source File: app/api/projects/[projectId]/route.ts
+
+[DELETE] /api/projects/[projectId]
+- Purpose: Delete a project by ID
+- Route Param: projectId (Project ID)
+- Source File: app/api/projects/[projectId]/route.ts
+
+[GET] /api/projects/[projectId]/activity
+- Purpose: Fetch activity audit log / history timeline for a project
+- Route Param: projectId (Project ID)
+- Source File: app/api/projects/[projectId]/activity/route.ts
+
+[POST] /api/projects/[projectId]/approve
+- Purpose: Approve or reject a project proposal
+- Route Param: projectId (Project ID)
+- Body (JSON): { "action": "APPROVE" | "REJECT", "remarks"?: string }
+- Source File: app/api/projects/[projectId]/approve/route.ts
+
+[PATCH] /api/projects/[projectId]/milestones/[milestoneId]
+- Purpose: Update milestone status, progress, marks, or feedback
+- Route Params: projectId (Project ID), milestoneId (Milestone ID)
+- Body (JSON): { "status"?: string, "feedback"?: string, "marks"?: number }
+- Source File: app/api/projects/[projectId]/milestones/[milestoneId]/route.ts
+
+================================================================================
+10. ALLOCATIONS & AUTO-ALLOCATION
+================================================================================
+
+[GET] /api/allocations
+- Purpose: Fetch current project-guide allocations
+- Query Params: ?academicYearId=...&departmentId=...
+- Source File: app/api/allocations/route.ts
+
+[POST] /api/allocations
+- Purpose: Manually allocate a faculty guide to a project group
+- Body (JSON): { "projectId": string, "guideId": string }
+- Source File: app/api/allocations/route.ts
+
+[POST] /api/allocations/auto
+- Purpose: Trigger automatic guide allocation algorithm based on domain/workload
+- Body (JSON): { "departmentId"?: string, "academicYearId"?: string, "criteria"?: object }
+- Source File: app/api/allocations/auto/route.ts
+
+================================================================================
+11. MEETINGS
+================================================================================
+
+[GET] /api/meetings
+- Purpose: Retrieve scheduled guide-student project meetings
+- Query Params: ?projectId=...&userId=...&upcoming=true
+- Source File: app/api/meetings/route.ts
+
+[POST] /api/meetings
+- Purpose: Schedule a new project review / supervision meeting
+- Body (JSON): { "projectId": string, "title": string, "scheduledAt": string, "agenda"?: string, "location"?: string }
+- Source File: app/api/meetings/route.ts
+
+[PUT] /api/meetings/[id]
+- Purpose: Update meeting details, reschedule, or add meeting minutes/notes
+- Route Param: id (Meeting ID)
+- Body (JSON): { "title"?: string, "scheduledAt"?: string, "minutes"?: string, "status"?: string }
+- Source File: app/api/meetings/[id]/route.ts
+
+[DELETE] /api/meetings/[id]
+- Purpose: Cancel / delete a scheduled meeting
+- Route Param: id (Meeting ID)
+- Source File: app/api/meetings/[id]/route.ts
+
+================================================================================
+12. MESSAGES & COMMUNICATIONS
+================================================================================
+
+[GET] /api/messages
+- Purpose: Fetch chat messages / communication thread for project discussions
+- Query Params: ?projectId=...&recipientId=...
+- Source File: app/api/messages/route.ts
+
+[POST] /api/messages
+- Purpose: Send a message within a project or to another user
+- Body (JSON): { "projectId"?: string, "recipientId"?: string, "content": string }
+- Source File: app/api/messages/route.ts
+
+================================================================================
+13. NOTIFICATIONS
+================================================================================
+
+[GET] /api/notifications
+- Purpose: Fetch in-app notifications for the authenticated user
+- Query Params: ?unreadOnly=true|false
+- Source File: app/api/notifications/route.ts
+
+[PATCH] /api/notifications
+- Purpose: Mark notifications as read / seen
+- Body (JSON): { "notificationIds"?: string[], "markAllRead"?: boolean }
+- Source File: app/api/notifications/route.ts
+
+================================================================================
+14. REPORTS & EXPORTS
+================================================================================
+
+[GET] /api/reports
+- Purpose: Generate analytical reports on project completion, guide loads, marks
+- Query Params: ?departmentId=...&academicYearId=...&type=...
+- Source File: app/api/reports/route.ts
+
+[GET] /api/reports/export
+- Purpose: Export generated report data to Excel (.xlsx) / CSV format
+- Query Params: ?format=csv|xlsx&reportType=...
+- Source File: app/api/reports/export/route.ts
+
+================================================================================
+15. USER SETTINGS & PROFILE
+================================================================================
+
+[GET] /api/settings/profile
+- Purpose: Retrieve current authenticated user profile details
+- Source File: app/api/settings/profile/route.ts
+
+[PUT] /api/settings/profile
+- Purpose: Update current user profile (name, contact info, bio, avatar)
+- Body (JSON): { "fullName"?: string, "phone"?: string, "bio"?: string, "avatarUrl"?: string }
+- Source File: app/api/settings/profile/route.ts
+
+[PUT] /api/settings/password
+- Purpose: Change authenticated user password
+- Body (JSON): { "currentPassword": string, "newPassword": string }
+- Source File: app/api/settings/password/route.ts
+
+================================================================================
+16. FILE UPLOADS
+================================================================================
+
+[POST] /api/upload
+- Purpose: Upload project documents, synopsis, reports, code archives, or avatars
+- Content-Type: multipart/form-data
+- Form Fields: file (File binary), type ("DOCUMENT" | "REPORT" | "AVATAR")
+- Source File: app/api/upload/route.ts
